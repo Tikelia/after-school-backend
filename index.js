@@ -91,12 +91,58 @@ app.get('/lessons', async (req, res) => {
   }
 })
 
+
 // POST endpoint: Save a customer order
 app.post('/orders', async (req, res) => {
   try {
-    const order = req.body
+    const { customerName, customerPhone, lessons, total } = req.body
 
-    const result = await ordersCollection.insertOne(order)
+    // Validate customer name
+    if (typeof customerName !== 'string' ||
+        !/^[A-Za-z ]+$/.test(customerName.trim())) {
+      return res.status(400).json({
+        message: 'Customer name must contain letters only'
+      })
+    }
+
+    // Validate customer phone number
+    if (typeof customerPhone !== 'string' ||
+        !/^[0-9]+$/.test(customerPhone)) {
+      return res.status(400).json({
+        message: 'Phone number must contain digits only'
+      })
+    }
+
+    // Validate order lessons
+    if (!Array.isArray(lessons) || lessons.length === 0) {
+      return res.status(400).json({
+        message: 'Order must contain at least one lesson'
+      })
+    }
+
+    // Validate order total
+if (
+  !Array.isArray(lessons) ||
+  lessons.length === 0 ||
+  lessons.some(lesson =>
+    !lesson ||
+    typeof lesson.subject !== 'string' ||
+    lesson.subject.trim() === ''
+  )
+) {
+  return res.status(400).json({
+    message: 'Order must contain valid lessons'
+  })
+}
+
+    // Save valid order to MongoDB
+    const result = await ordersCollection.insertOne({
+      customerName: customerName.trim(),
+      customerPhone,
+      lessons,
+      total,
+      createdAt: new Date()
+    })
 
     res.status(201).json({
       message: 'Order saved successfully!',
@@ -104,11 +150,14 @@ app.post('/orders', async (req, res) => {
     })
 
   } catch (error) {
+    console.error('Error saving order:', error)
+
     res.status(500).json({
       message: 'Error saving order'
     })
   }
 })
+
 
 // PUT endpoint: Update available lesson spaces
 // PUT endpoint: Update a lesson attribute
