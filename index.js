@@ -51,26 +51,32 @@ async function connectToMongoDB() {
     lessonsCollection = db.collection('lessons')
     ordersCollection = db.collection('orders')
 
-    const lessons = [
-      { subject: 'Mathematics', location: 'Room 1', price: 500, spaces: 10, icon: '📐' },
-      { subject: 'Swimming', location: 'Pool A', price: 700, spaces: 8, icon: '🏊' },
-      { subject: 'Music', location: 'Room 2', price: 600, spaces: 12, icon: '🎵' },
-      { subject: 'Coding', location: 'Computer Lab', price: 800, spaces: 10, icon: '💻' },
-      { subject: 'Art & Craft', location: 'Room 3', price: 450, spaces: 15, icon: '🎨' },
-      { subject: 'Dance', location: 'Dance Studio', price: 550, spaces: 10, icon: '💃' },
-      { subject: 'Science', location: 'Science Lab', price: 650, spaces: 12, icon: '🔬' },
-      { subject: 'Football', location: 'Sports Ground', price: 500, spaces: 20, icon: '⚽' },
-      { subject: 'French', location: 'Room 4', price: 400, spaces: 10, icon: '📚' },
-      { subject: 'Drama', location: 'Hall', price: 600, spaces: 12, icon: '🎭' }
-    ]
+const lessons = [
+  { subject: 'Mathematics', location: 'Room 1', price: 500, spaces: 10, icon: '📐', image: 'Mathematics.jpeg' },
+  { subject: 'Swimming', location: 'Pool A', price: 700, spaces: 8, icon: '🏊', image: 'Swimming.jpeg' },
+  { subject: 'Music', location: 'Room 2', price: 600, spaces: 12, icon: '🎵', image: 'Music.jpeg' },
+  { subject: 'Coding', location: 'Computer Lab', price: 800, spaces: 10, icon: '💻', image: 'Code.jpeg' },
+  { subject: 'Art & Craft', location: 'Room 3', price: 450, spaces: 15, icon: '🎨', image: 'Art and Craft.jpeg' },
+  { subject: 'Dance', location: 'Dance Studio', price: 550, spaces: 10, icon: '💃', image: 'Dance.jpeg' },
+  { subject: 'Science', location: 'Science Lab', price: 650, spaces: 12, icon: '🔬', image: 'Science.jpeg' },
+  { subject: 'Football', location: 'Sports Ground', price: 500, spaces: 20, icon: '⚽', image: 'Football.jpeg' },
+  { subject: 'French', location: 'Room 4', price: 400, spaces: 10, icon: '📚', image: 'French_.jpeg' },
+  { subject: 'Drama', location: 'Hall', price: 600, spaces: 12, icon: '🎭', image: 'Drama.jpeg' }
+]
 
-    for (const lesson of lessons) {
-      await lessonsCollection.updateOne(
-        { subject: lesson.subject },
-        { $setOnInsert: lesson },
-        { upsert: true }
-      )
-    }
+for (const lesson of lessons) {
+  await lessonsCollection.updateOne(
+    { subject: lesson.subject },
+    { $setOnInsert: lesson },
+    { upsert: true }
+  )
+
+  // Add or update the lesson image
+  await lessonsCollection.updateOne(
+    { subject: lesson.subject },
+    { $set: { image: lesson.image } }
+  )
+}
 
     console.log('Lessons saved successfully!')
 
