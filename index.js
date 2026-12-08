@@ -10,6 +10,19 @@ const PORT = 3000
 
 app.use(express.json())
 
+// Middleware: Allow frontend applications to access the backend
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*')
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept')
+
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(200)
+    }
+
+    next()
+})
+
 // Middleware: Log incoming requests
 app.use((req, res, next) => {
   console.log(`${req.method} ${req.url} - ${new Date().toLocaleString()}`)
