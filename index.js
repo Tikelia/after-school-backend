@@ -3,11 +3,26 @@ require('dotenv').config()
 
 const { MongoClient, ObjectId } = require('mongodb')
 const express = require('express')
+const path = require('path')
 
 const app = express()
 const PORT = 3000
 
 app.use(express.json())
+
+// Middleware: Log incoming requests
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.url} - ${new Date().toLocaleString()}`)
+  next()
+})
+
+// Middleware: Serve lesson images from the public/images folder
+app.use('/images', express.static(path.join(__dirname, 'public/images')))
+
+// Return an error when an image cannot be found
+app.use('/images', (req, res) => {
+    res.status(404).json({ message: 'Image not found' })
+})
 
 const client = new MongoClient(process.env.MONGODB_URI)
 let lessonsCollection
@@ -83,34 +98,61 @@ app.post('/orders', async (req, res) => {
 })
 
 // PUT endpoint: Update available lesson spaces
+// PUT endpoint: Update a lesson attribute
 app.put('/lessons/:id', async (req, res) => {
   try {
     const { id } = req.params
-    const { spaces } = req.body
+    const updates = req.body
 
+    // Check if the lesson ID is valid
     if (!ObjectId.isValid(id)) {
       return res.status(400).json({ message: 'Invalid lesson ID' })
     }
 
-    if (!Number.isInteger(spaces) || spaces < 0) {
+    // Only allow these lesson attributes to be updated
+    const allowedFields = ['subject', 'location', 'price', 'spaces', 'icon']
+
+    const updateData = {}
+
+    for (const field of allowedFields) {
+      if (updates[field] !== undefined) {
+        updateData[field] = updates[field]
+      }
+    }
+
+    // Check that at least one valid field was provided
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({ message: 'No valid fields provided' })
+    }
+
+    // Validate price and spaces
+    if (updateData.price !== undefined &&
+        (typeof updateData.price !== 'number' || updateData.price < 0)) {
+      return res.status(400).json({ message: 'Price must be a non-negative number' })
+    }
+
+    if (updateData.spaces !== undefined &&
+        (!Number.isInteger(updateData.spaces) || updateData.spaces < 0)) {
       return res.status(400).json({ message: 'Spaces must be a non-negative whole number' })
     }
 
+    // Update the lesson in MongoDB
     const result = await lessonsCollection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: { spaces: spaces } }
+      { $set: updateData }
     )
 
     if (result.matchedCount === 0) {
       return res.status(404).json({ message: 'Lesson not found' })
     }
 
-    res.json({ message: 'Lesson spaces updated successfully!' })
+    res.json({ message: 'Lesson updated successfully!' })
 
   } catch (error) {
     res.status(500).json({ message: 'Error updating lesson' })
   }
 })
+
 
 // Connect to database, then start server
 connectToMongoDB().then(() => {
