@@ -1,0 +1,120 @@
+
+require('dotenv').config()
+
+const { MongoClient, ObjectId } = require('mongodb')
+const express = require('express')
+
+const app = express()
+const PORT = 3000
+
+app.use(express.json())
+
+const client = new MongoClient(process.env.MONGODB_URI)
+let lessonsCollection
+let ordersCollection
+
+async function connectToMongoDB() {
+  try {
+    await client.connect()
+
+    console.log('You successfully connected to MongoDB!')
+
+    const db = client.db('afterSchoolDB')
+    lessonsCollection = db.collection('lessons')
+    ordersCollection = db.collection('orders')
+
+    const lessons = [
+      { subject: 'Mathematics', location: 'Room 1', price: 500, spaces: 10, icon: '📐' },
+      { subject: 'Swimming', location: 'Pool A', price: 700, spaces: 8, icon: '🏊' },
+      { subject: 'Music', location: 'Room 2', price: 600, spaces: 12, icon: '🎵' },
+      { subject: 'Coding', location: 'Computer Lab', price: 800, spaces: 10, icon: '💻' },
+      { subject: 'Art & Craft', location: 'Room 3', price: 450, spaces: 15, icon: '🎨' },
+      { subject: 'Dance', location: 'Dance Studio', price: 550, spaces: 10, icon: '💃' },
+      { subject: 'Science', location: 'Science Lab', price: 650, spaces: 12, icon: '🔬' },
+      { subject: 'Football', location: 'Sports Ground', price: 500, spaces: 20, icon: '⚽' },
+      { subject: 'French', location: 'Room 4', price: 400, spaces: 10, icon: '📚' },
+      { subject: 'Drama', location: 'Hall', price: 600, spaces: 12, icon: '🎭' }
+    ]
+
+    for (const lesson of lessons) {
+      await lessonsCollection.updateOne(
+        { subject: lesson.subject },
+        { $setOnInsert: lesson },
+        { upsert: true }
+      )
+    }
+
+    console.log('Lessons saved successfully!')
+
+  } catch (err) {
+    console.error('MongoDB connection failed:')
+    console.error(err)
+    process.exit(1)
+  }
+}
+
+// GET endpoint: Retrieve all lessons
+app.get('/lessons', async (req, res) => {
+  try {
+    const lessons = await lessonsCollection.find().toArray()
+    res.json(lessons)
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching lessons' })
+  }
+})
+
+// POST endpoint: Save a customer order
+app.post('/orders', async (req, res) => {
+  try {
+    const order = req.body
+
+    const result = await ordersCollection.insertOne(order)
+
+    res.status(201).json({
+      message: 'Order saved successfully!',
+      orderId: result.insertedId
+    })
+
+  } catch (error) {
+    res.status(500).json({
+      message: 'Error saving order'
+    })
+  }
+})
+
+// PUT endpoint: Update available lesson spaces
+app.put('/lessons/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    const { spaces } = req.body
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid lesson ID' })
+    }
+
+    if (!Number.isInteger(spaces) || spaces < 0) {
+      return res.status(400).json({ message: 'Spaces must be a non-negative whole number' })
+    }
+
+    const result = await lessonsCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { spaces: spaces } }
+    )
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ message: 'Lesson not found' })
+    }
+
+    res.json({ message: 'Lesson spaces updated successfully!' })
+
+  } catch (error) {
+    res.status(500).json({ message: 'Error updating lesson' })
+  }
+})
+
+// Connect to database, then start server
+connectToMongoDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`)
+  })
+})
