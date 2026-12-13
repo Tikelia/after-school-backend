@@ -98,6 +98,54 @@ app.get('/lessons', async (req, res) => {
 })
 
 
+// GET endpoint: Search lessons
+app.get('/search/:query', async (req, res) => {
+  try {
+    const searchTerm = req.params.query
+
+    const lessons = await lessonsCollection.find({
+      $expr: {
+        $or: [
+          {
+            $regexMatch: {
+              input: '$subject',
+              regex: searchTerm,
+              options: 'i'
+            }
+          },
+          {
+            $regexMatch: {
+              input: '$location',
+              regex: searchTerm,
+              options: 'i'
+            }
+          },
+          {
+            $regexMatch: {
+              input: { $toString: '$price' },
+              regex: searchTerm,
+              options: 'i'
+            }
+          },
+          {
+            $regexMatch: {
+              input: { $toString: '$spaces' },
+              regex: searchTerm,
+              options: 'i'
+            }
+          }
+        ]
+      }
+    }).toArray()
+
+    res.json(lessons)
+  } catch (error) {
+    res.status(500).json({ message: 'Error searching lessons' })
+  }
+})
+
+
+
 // POST endpoint: Save a customer order
 app.post('/orders', async (req, res) => {
   try {
