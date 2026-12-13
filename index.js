@@ -265,7 +265,7 @@ app.get('/teachers', async (req, res) => {
         }
       },
       {
-        $project: {
+        $project:  {
           _id: 0,
           firstName: '$_id.firstName',
           lastName: '$_id.lastName'
@@ -337,6 +337,31 @@ app.put('/lessons/:id', async (req, res) => {
     // Check that at least one valid field was provided
     if (Object.keys(updateData).length === 0) {
       return res.status(400).json({ message: 'No valid fields provided' })
+    }
+
+
+
+
+        // Validate text fields
+    if (updateData.subject !== undefined &&
+        (typeof updateData.subject !== 'string' || updateData.subject.trim() === '')) {
+      return res.status(400).json({
+        message: 'Subject must be a non-empty string'
+      })
+    }
+
+    if (updateData.location !== undefined &&
+        (typeof updateData.location !== 'string' || updateData.location.trim() === '')) {
+      return res.status(400).json({
+        message: 'Location must be a non-empty string'
+      })
+    }
+
+    if (updateData.icon !== undefined &&
+        typeof updateData.icon !== 'string') {
+      return res.status(400).json({
+        message: 'Icon must be a string'
+      })
     }
 
     // Validate price and spaces
