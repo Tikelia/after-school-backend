@@ -213,8 +213,38 @@ if (
 })
 
 
-// PUT endpoint: Update available lesson spaces
-// PUT endpoint: Update a lesson attribute
+// GET endpoint: Retrieve enrolment number for a lesson
+app.get('/enrolment/:lessonid', async (req, res) => {
+  try {
+    const lessonId = req.params.lessonid
+
+    // Count purchased places for this lesson
+    const result = await ordersCollection.aggregate([
+      { $unwind: '$lessons' },
+      { $match: { 'lessons.lessonId': lessonId } },
+      { $count: 'enrolment' }
+    ]).toArray()
+
+    const enrolmentNumber = result.length > 0
+      ? result[0].enrolment
+      : 0
+
+    res.json({
+      lessonId,
+      enrolment: enrolmentNumber
+    })
+
+  } catch (error) {
+    console.error('Error fetching enrolment:', error)
+
+    res.status(500).json({
+      message: 'Error fetching enrolment'
+    })
+  }
+})
+
+
+
 app.put('/lessons/:id', async (req, res) => {
   try {
     const { id } = req.params
