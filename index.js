@@ -245,6 +245,74 @@ app.get('/enrolment/:lessonid', async (req, res) => {
 
 
 
+
+// GET endpoint: Retrieve all teachers
+app.get('/teachers', async (req, res) => {
+  try {
+    const teacherList = await lessonsCollection.aggregate([
+      {
+        $match: {
+          teacherFirstName: { $exists: true, $ne: '' },
+          teacherLastName: { $exists: true, $ne: '' }
+        }
+      },
+      {
+        $group: {
+          _id: {
+            firstName: '$teacherFirstName',
+            lastName: '$teacherLastName'
+          }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          firstName: '$_id.firstName',
+          lastName: '$_id.lastName'
+        }
+      },
+      { $sort: { firstName: 1 } }
+    ]).toArray()
+        res.json(teacherList)
+
+  } catch (error) {
+    console.error('Error fetching teachers:', error)
+    res.status(500).json({ message: 'Error fetching teachers' })
+  }
+})
+
+
+// GET endpoint: Retrieve lessons taught by a selected teacher
+app.get('/teachers/:firstname/:lastname', async (req, res) => {
+  try {
+    const { firstname, lastname } = req.params
+
+    const teacherLessons = await lessonsCollection.find({
+      teacherFirstName: {
+        $regex: `^${firstname}$`,
+        $options: 'i'
+      },
+      teacherLastName: {
+        $regex: `^${lastname}$`,
+        $options: 'i'
+      }
+    }).toArray()
+
+    res.json(teacherLessons)
+
+  } catch (error) {
+    console.error('Error fetching teacher lessons:', error)
+
+    res.status(500).json({
+      message: 'Error fetching teacher lessons'
+    })
+  }
+})
+
+
+
+
+
 app.put('/lessons/:id', async (req, res) => {
   try {
     const { id } = req.params
